@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive">
+<link rel="icon" href="data:,"><title>专属来信</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:#e6e3db radial-gradient(#28213a24 .8px,transparent 1px) 0 0/7px 7px;color:#162438;font:16px/1.6 system-ui,sans-serif}
+main{width:min(85vw,350px);background:#fff7e5;border:2px solid;box-shadow:6px 7px;text-align:center;padding:36px 18px;position:relative;transform:rotate(-2deg)}
+main:before,main:after{content:"";position:absolute;left:0;right:0;top:0;height:9px;background:repeating-linear-gradient(-55deg,#cc3926 0 14px,#fff7e5 14px 22px,#215683 22px 36px,#fff7e5 36px 44px)}
+main:after{top:auto;bottom:0}svg{display:block;margin:auto;width:96px}h1{font-size:25px;margin:15px 0 6px}p{margin:0;font-size:14px}button{background:#c83924;color:white;font:inherit;margin-top:18px;border:2px solid #162438;padding:7px 20px;cursor:pointer}
+</style></head><body>
+<main><svg viewBox="0 0 120 80" fill="#ffe5bd" stroke="#162438" stroke-width="3"><rect x="3" y="4" width="114" height="72"/><path d="M3 76L60 40L117 76M3 4L60 49L117 4" fill="#fff7e5"/><circle cx="60" cy="46" r="15" fill="#cf3928"/><path d="M60 36Q61 45 69 46Q61 47 60 56Q59 47 51 46Q59 45 60 36" fill="#fff7e5" stroke="none"/></svg>
+<h1>这是一封专属来信</h1><p role="status">请扫描专属二维码拆信。</p><button hidden>重新加载</button></main>
+<script>
+const code=location.hash.slice(1),msg=document.querySelector('p'),retry=document.querySelector('button')
+retry.onclick=()=>location.reload()
+async function read(){
+ if(!code)return
+ if(!/^[A-Za-z0-9_-]{43}$/.test(code)){msg.textContent='二维码不完整，请重新扫码。';return}
+ if(!window.crypto?.subtle){msg.textContent='请用新版浏览器扫描专属二维码。';return}
+ document.querySelector('h1').textContent='正在取信…'
+ msg.textContent='初次打开需要一点时间。'
+ try{
+  const raw=Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+  const response=await fetch('./letter.bin',{credentials:'omit'})
+  if(!response.ok)throw Error()
+  const bytes=new Uint8Array(await response.arrayBuffer())
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12))
+  const html=new TextDecoder().decode(plain)
+  document.open()
+  document.write(html)
+  document.close()
+ }catch{
+  document.querySelector('h1').textContent='暂时无法拆信'
+  msg.textContent='请检查网络或重新扫描专属二维码。'
+  retry.hidden=false
+ }
+}
+read()
+</script></body></html>
